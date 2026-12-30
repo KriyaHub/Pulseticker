@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "PulseTicker"
+rootProject.name = "Market Pulse"
 
 include(":app")

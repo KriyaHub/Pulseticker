@@ -1,5 +1,5 @@
 {
-  "name": "PulseTicker",
+  "name": "Market Pulse",
   "description": "US & India sharemarket analysis, AI Buy/Hold/Sell guidance, real-time alerts, and cloud-synced watchlists.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
