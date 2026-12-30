@@ -47,7 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.MarketSignal
 import com.example.model.StockItem
-import com.example.ui.components.MiniPulseSparkline
+import com.example.ui.components.InteractiveStockChartCard
 import com.example.ui.components.SignalBadge
 import com.example.ui.theme.PulseBorder
 import com.example.ui.theme.PulseCyan
@@ -147,45 +147,8 @@ fun StockDetailSheet(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Price & Sparkline
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = PulseNavyDark,
-                border = androidx.compose.foundation.BorderStroke(1.dp, PulseBorder)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column {
-                        Text(
-                            text = stock.formattedPrice,
-                            color = TextPrimaryDark,
-                            fontSize = 28.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = stock.formattedChange,
-                            color = if (stock.isPositive) SignalBuyText else SignalSellText,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-
-                    MiniPulseSparkline(
-                        points = stock.sparkline,
-                        isPositive = stock.isPositive,
-                        modifier = Modifier
-                            .width(130.dp)
-                            .height(50.dp)
-                    )
-                }
-            }
+            // Interactive Price Chart (1D, 1W, 1M, 3M, 1Y, 5Y + SMA 20 & SMA 50)
+            InteractiveStockChartCard(stock = stock)
 
             Spacer(modifier = Modifier.height(16.dp))
 

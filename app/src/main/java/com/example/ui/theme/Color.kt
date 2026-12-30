@@ -36,6 +36,14 @@ val SignalSellText = Color(0xFFFDA4AF)
 val MarketUS = Color(0xFF3B82F6)
 val MarketIndia = Color(0xFFFF8C00)
 
+// Market Session & Chart Indicator Colors
+val MarketOpenGreen = Color(0xFF00E599)
+val MarketExtendedAmber = Color(0xFFFBBF24)
+val MarketClosedRed = Color(0xFFF43F5E)
+val MarketClosedBg = Color(0xFF4C0519)
+val Sma20Amber = Color(0xFFFBBF24)
+val Sma50Violet = Color(0xFFA78BFA)
+
 // Text Colors
 val TextPrimaryDark = Color(0xFFF8FAFC)
 val TextSecondaryDark = Color(0xFF94A3B8)

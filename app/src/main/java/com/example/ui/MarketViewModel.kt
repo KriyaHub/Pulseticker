@@ -9,6 +9,8 @@ import com.example.model.MarketAlert
 import com.example.model.MarketIndex
 import com.example.model.MarketSegment
 import com.example.model.MarketSignal
+import com.example.model.MarketStatus
+import com.example.model.MarketStatusCalculator
 import com.example.model.MessageSender
 import com.example.model.StockItem
 import kotlinx.coroutines.delay
@@ -73,6 +75,41 @@ class MarketViewModel(
 
     private val _isAiThinking = MutableStateFlow(false)
     val isAiThinking: StateFlow<Boolean> = _isAiThinking.asStateFlow()
+
+    private val _clockMillis = MutableStateFlow(System.currentTimeMillis())
+
+    init {
+        viewModelScope.launch {
+            while (true) {
+                delay(30_000L)
+                _clockMillis.value = System.currentTimeMillis()
+            }
+        }
+    }
+
+    val marketStatuses: StateFlow<Map<Market, MarketStatus>> = combine(
+        _clockMillis,
+        _selectedMarket
+    ) { now, _ ->
+        Market.entries.associateWith { market ->
+            MarketStatusCalculator.getStatus(market, now)
+        }
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5000),
+        Market.entries.associateWith { MarketStatusCalculator.getStatus(it) }
+    )
+
+    val selectedMarketStatus: StateFlow<MarketStatus> = combine(
+        marketStatuses,
+        _selectedMarket
+    ) { map, market ->
+        map[market] ?: MarketStatusCalculator.getStatus(market)
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5000),
+        MarketStatusCalculator.getStatus(Market.US)
+    )
 
     val indices: StateFlow<List<MarketIndex>> = combine(
         repository.indices,

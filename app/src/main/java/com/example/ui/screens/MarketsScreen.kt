@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.Market
@@ -67,6 +68,10 @@ import com.example.ui.theme.PulseNavyDeep
 import com.example.ui.theme.PulseTeal
 import com.example.ui.theme.TextPrimaryDark
 import com.example.ui.theme.TextSecondaryDark
+import com.example.model.MarketSessionState
+import com.example.ui.theme.MarketClosedRed
+import com.example.ui.theme.MarketExtendedAmber
+import com.example.ui.theme.MarketOpenGreen
 import com.example.ui.theme.TextTertiaryDark
 
 @Composable
@@ -81,6 +86,8 @@ fun MarketsScreen(
     val filteredStocks by viewModel.filteredStocks.collectAsState()
     val signalCounts by viewModel.signalCounts.collectAsState()
     val indices by viewModel.indices.collectAsState()
+    val marketStatuses by viewModel.marketStatuses.collectAsState()
+    val selectedMarketStatus by viewModel.selectedMarketStatus.collectAsState()
     val selectedStockForDetail by viewModel.selectedStockForDetail.collectAsState()
 
     var isSearchExpanded by remember { mutableStateOf(false) }
@@ -107,7 +114,10 @@ fun MarketsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
                             Surface(
                                 shape = RoundedCornerShape(10.dp),
                                 color = PulseCyan.copy(alpha = 0.15f),
@@ -126,7 +136,7 @@ fun MarketsScreen(
                                 }
                             }
                             Spacer(modifier = Modifier.width(10.dp))
-                            Column {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = "Market Pulse",
                                     color = TextPrimaryDark,
@@ -134,19 +144,26 @@ fun MarketsScreen(
                                     fontWeight = FontWeight.Black,
                                     letterSpacing = 0.5.sp
                                 )
+                                val statusColor = when (selectedMarketStatus.state) {
+                                    MarketSessionState.OPEN -> MarketOpenGreen
+                                    MarketSessionState.PRE_MARKET, MarketSessionState.AFTER_HOURS -> MarketExtendedAmber
+                                    MarketSessionState.CLOSED -> MarketClosedRed
+                                }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Box(
                                         modifier = Modifier
                                             .size(6.dp)
-                                            .background(PulseTeal, CircleShape)
+                                            .background(statusColor, CircleShape)
                                     )
                                     Spacer(modifier = Modifier.width(5.dp))
                                     Text(
-                                        text = "LIVE MARKET ANALYTICS",
-                                        color = PulseTeal,
+                                        text = "${selectedMarketStatus.badgeText} • ${selectedMarketStatus.detailText}",
+                                        color = statusColor,
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
-                                        letterSpacing = 0.5.sp
+                                        letterSpacing = 0.3.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
@@ -223,7 +240,10 @@ fun MarketsScreen(
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 4.dp)
                 ) {
-                    IndicesRow(indices = indices)
+                    IndicesRow(
+                        indices = indices,
+                        marketStatus = selectedMarketStatus
+                    )
                 }
             }
 
@@ -236,7 +256,8 @@ fun MarketsScreen(
                 ) {
                     MarketSelector(
                         selectedMarket = selectedMarket,
-                        onMarketSelected = { viewModel.selectMarket(it) }
+                        onMarketSelected = { viewModel.selectMarket(it) },
+                        marketStatuses = marketStatuses
                     )
                 }
             }

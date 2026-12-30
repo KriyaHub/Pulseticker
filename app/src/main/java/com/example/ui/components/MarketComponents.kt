@@ -72,6 +72,11 @@ import com.example.ui.theme.SignalSell
 import com.example.ui.theme.SignalSellBg
 import com.example.ui.theme.SignalSellText
 import com.example.ui.theme.SignalStrongBuy
+import com.example.model.MarketSessionState
+import com.example.model.MarketStatus
+import com.example.ui.theme.MarketClosedRed
+import com.example.ui.theme.MarketExtendedAmber
+import com.example.ui.theme.MarketOpenGreen
 import com.example.ui.theme.SignalTrim
 import com.example.ui.theme.SignalTrimBg
 import com.example.ui.theme.SignalTrimText
@@ -86,7 +91,8 @@ import com.example.ui.theme.TextTertiaryDark
 fun MarketSelector(
     selectedMarket: Market,
     onMarketSelected: (Market) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    marketStatuses: Map<Market, MarketStatus> = emptyMap()
 ) {
     Surface(
         modifier = modifier
@@ -104,6 +110,21 @@ fun MarketSelector(
         ) {
             Market.entries.forEach { market ->
                 val isSelected = market == selectedMarket
+                val status = marketStatuses[market]
+                val statusColor = when (status?.state) {
+                    MarketSessionState.OPEN -> MarketOpenGreen
+                    MarketSessionState.PRE_MARKET, MarketSessionState.AFTER_HOURS -> MarketExtendedAmber
+                    MarketSessionState.CLOSED -> MarketClosedRed
+                    null -> TextTertiaryDark
+                }
+                val statusShortLabel = when (status?.state) {
+                    MarketSessionState.OPEN -> "OPEN"
+                    MarketSessionState.PRE_MARKET -> "PRE"
+                    MarketSessionState.AFTER_HOURS -> "AFTER"
+                    MarketSessionState.CLOSED -> "CLOSED"
+                    null -> null
+                }
+
                 val bgColor by animateColorAsState(
                     targetValue = if (isSelected) PulseNavyCardElevated else Color.Transparent,
                     animationSpec = tween(200),
@@ -130,41 +151,55 @@ fun MarketSelector(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 12.dp, horizontal = 12.dp),
+                            .padding(vertical = 10.dp, horizontal = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
                     ) {
                         Text(
                             text = market.flag,
-                            fontSize = 20.sp
+                            fontSize = 18.sp
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
                         Column {
+                            Text(
+                                text = market.label,
+                                color = if (isSelected) TextPrimaryDark else TextSecondaryDark,
+                                fontSize = 13.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    text = market.label,
-                                    color = if (isSelected) TextPrimaryDark else TextSecondaryDark,
-                                    fontSize = 15.sp,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-                                )
-                                if (isSelected) {
-                                    Spacer(modifier = Modifier.width(6.dp))
+                                if (statusShortLabel != null) {
                                     Box(
                                         modifier = Modifier
-                                            .size(7.dp)
-                                            .background(
-                                                if (market == Market.US) PulseCyan else PulseTeal,
-                                                CircleShape
-                                            )
+                                            .size(6.dp)
+                                            .background(statusColor, CircleShape)
                                     )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = statusShortLabel,
+                                        color = statusColor,
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        letterSpacing = 0.3.sp
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = "•",
+                                        color = TextTertiaryDark,
+                                        fontSize = 9.sp
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
                                 }
+                                Text(
+                                    text = market.exchanges,
+                                    color = TextTertiaryDark,
+                                    fontSize = 9.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
-                            Text(
-                                text = market.exchanges,
-                                color = TextTertiaryDark,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Normal
-                            )
                         }
                     }
                 }
@@ -376,8 +411,11 @@ fun SignalFilterBar(
 @Composable
 fun IndicesRow(
     indices: List<MarketIndex>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    marketStatus: MarketStatus? = null
 ) {
+    val isOpen = marketStatus?.isOpen ?: true
+    val isExtended = marketStatus?.isExtended ?: false
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -410,7 +448,11 @@ fun IndicesRow(
                             modifier = Modifier
                                 .size(6.dp)
                                 .background(
-                                    if (index.isPositive) SignalBuyText else SignalSell,
+                                    when {
+                                        isOpen -> MarketOpenGreen
+                                        isExtended -> MarketExtendedAmber
+                                        else -> MarketClosedRed
+                                    },
                                     CircleShape
                                 )
                         )
@@ -422,12 +464,26 @@ fun IndicesRow(
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
                     )
-                    Text(
-                        text = index.change,
-                        color = if (index.isPositive) SignalBuyText else SignalSellText,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = index.change,
+                            color = if (index.isPositive) SignalBuyText else SignalSellText,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        if (!isOpen && !isExtended) {
+                            Text(
+                                text = "CLOSE",
+                                color = TextTertiaryDark,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
                 }
             }
         }

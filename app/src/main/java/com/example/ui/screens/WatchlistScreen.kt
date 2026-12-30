@@ -51,6 +51,7 @@ fun WatchlistScreen(
     modifier: Modifier = Modifier
 ) {
     val selectedMarket by viewModel.selectedMarket.collectAsState()
+    val marketStatuses by viewModel.marketStatuses.collectAsState()
     val watchlistedStocks by viewModel.watchlistedStocks.collectAsState()
     val selectedStockForDetail by viewModel.selectedStockForDetail.collectAsState()
 
@@ -94,7 +95,8 @@ fun WatchlistScreen(
 
                     MarketSelector(
                         selectedMarket = selectedMarket,
-                        onMarketSelected = { viewModel.selectMarket(it) }
+                        onMarketSelected = { viewModel.selectMarket(it) },
+                        marketStatuses = marketStatuses
                     )
                 }
             }
